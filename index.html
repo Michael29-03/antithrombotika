@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Διακοπή Αντιθρομβωτικών</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Αντιθρομβωτικά">
+<meta name="theme-color" content="#f3f5f7">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<style>
+/* Layout: single column phone-first tool; sticky tab bar; result cards per drug with a day timeline */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --surface2:#eef2f5; --ink:#15202b; --muted:#566373; --line:#d8dee5;
+  --accent:#0d5f78; --accent-ink:#ffffff; --accent-soft:#dcedf2;
+  --stop:#b3261e; --stop-soft:#fbe9e7; --go:#1b7343; --go-soft:#e3f3e9; --warn:#8a5a00; --warn-soft:#fdf1d6;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1418; --surface:#182028; --surface2:#1f2a33; --ink:#e7edf2; --muted:#9aa8b5; --line:#2c3a46;
+  --accent:#6cc3dc; --accent-ink:#06222b; --accent-soft:#163845;
+  --stop:#ff8a80; --stop-soft:#3a1a18; --go:#7fd6a0; --go-soft:#16301f; --warn:#f2c46b; --warn-soft:#352a12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1418; --surface:#182028; --surface2:#1f2a33; --ink:#e7edf2; --muted:#9aa8b5; --line:#2c3a46;
+  --accent:#6cc3dc; --accent-ink:#06222b; --accent-soft:#163845;
+  --stop:#ff8a80; --stop-soft:#3a1a18; --go:#7fd6a0; --go-soft:#16301f; --warn:#f2c46b; --warn-soft:#352a12; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-top:12px;padding-bottom:8px}
+h1{font-size:1.35rem;margin:0 0 2px;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+.tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 .85rem var(--font);padding:8px 4px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+section.panel{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.block h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:700}
+label.f{display:block;font-size:.85rem;color:var(--muted);margin:0 0 4px}
+select,input[type=text],input[type=number],input[type=date]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 160px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+.chip.high{background:var(--stop-soft);color:var(--stop)}
+.chip.lowmod{background:var(--warn-soft);color:var(--warn)}
+.chip.minimal{background:var(--go-soft);color:var(--go)}
+.chip.est{background:transparent;border:1px dashed var(--line)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sugg{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.sugg li button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.sugg li:last-child button{border-bottom:0}
+.sugg small{color:var(--muted)}
+.drugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.drugs .d{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:5px 6px 5px 12px;font-size:.9rem}
+.drugs .d button{border:0;background:var(--surface);color:var(--muted);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1}
+.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.verify{color:var(--warn);font-weight:600}
+fieldset{border:0;margin:0;padding:0}
+.checks{display:flex;flex-direction:column;gap:2px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;font-size:.9rem;border-radius:8px;cursor:pointer}
+.checks input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.grp{font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:10px 0 2px}
+.grp.high{color:var(--stop)} .grp.mid{color:var(--warn)} .grp.low{color:var(--go)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1 1 120px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:.9rem;cursor:pointer;background:var(--surface2)}
+.seg input{accent-color:var(--accent)}
+.risk-out{margin-top:8px;font-weight:700}
+details.mini summary{cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:600;margin-top:8px}
+.result{border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.result .hd{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.result .hd b{font-size:1.05rem}
+.result .hd span{color:var(--muted);font-size:.85rem}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:0}
+.kv>div{padding:10px 14px;border-bottom:1px solid var(--line);min-width:0}
+.kv>div:nth-child(odd){color:var(--muted);font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding-right:0}
+.kv .big{font-weight:700;font-size:1.02rem}
+.kv .date{display:block;color:var(--accent);font-weight:600;font-size:.88rem;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:6px;margin-right:6px}
+.tag.stop{background:var(--stop-soft);color:var(--stop)} .tag.go{background:var(--go-soft);color:var(--go)} .tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tl{display:flex;gap:2px;padding:12px 14px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tl div{flex:1 0 34px;text-align:center;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tl i{display:block;height:22px;border-radius:5px;margin-top:3px;background:var(--go-soft);border:1px solid transparent}
+.tl i.off{background:var(--stop-soft)} .tl i.op{background:var(--ink)} .tl i.br{background:var(--warn-soft);border-color:var(--warn)} .tl i.maybe{background:repeating-linear-gradient(45deg,var(--go-soft) 0 5px,var(--stop-soft) 5px 10px)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);padding:0 14px 10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.src{padding:10px 14px;font-size:.85rem;background:var(--surface2)}
+.src summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.src ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.warns{padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+.warn{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn);padding:8px 10px;border-radius:6px;font-size:.86rem}
+.warn.red{background:var(--stop-soft);border-left-color:var(--stop)}
+.empty{color:var(--muted);text-align:center;padding:24px 10px;font-size:.92rem}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);font:600 .95rem var(--font);padding:11px 16px;border-radius:10px;cursor:pointer}
+.btn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.prose p,.prose li{font-size:.9rem;max-width:65ch}
+.prose ul{padding-left:18px}
+.overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px))}
+.overlay .box{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.overlay h2{font-size:1.3rem;margin:0}
+.note-top{font-size:.8rem;color:var(--muted);text-align:center;margin-top:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="overlay" id="disc" hidden>
+  <div class="box prose">
+    <h2>Πριν τη χρήση</h2>
+    <p>Αυτό το εργαλείο είναι <b>βοήθημα για γιατρούς</b>, όχι ιατρική συμβουλή για ασθενείς. Συνοψίζει τις οδηγίες EAU Thromboprophylaxis in Urological Surgery (2022) και ACCP / CHEST 2022 (Douketis et al.), και τη μελέτη PAUSE-URO (2026) για τα DOAC.</p>
+    <ul>
+      <li>Δεν αντικαθιστά την κλινική κρίση ούτε τη συνεννόηση με τον καρδιολόγο, αιματολόγο ή τον γιατρό που χορηγεί την αγωγή.</li>
+      <li>Ο θρομβωτικός κίνδυνος πρέπει να επιβεβαιώνεται με τον θεράποντα.</li>
+      <li>Η κατάταξη των επεμβάσεων σε αιμορραγικό κίνδυνο είναι εν μέρει εκτίμηση (σημειώνεται σε κάθε επέμβαση).</li>
+      <li>Η αντιστοίχιση εμπορικών ονομάτων σε ουσίες πρέπει να ελέγχεται. Όσα δεν είναι βέβαια σημειώνονται με «επιβεβαίωσε».</li>
+      <li>Έκδοση 0.2 (δοκιμαστική), 29/11/2026.</li>
+    </ul>
+    <button class="btn" id="discOk" type="button">Κατάλαβα, συνέχεια</button>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="top">
+  <h1>Διακοπή αντιθρομβωτικών</h1>
+  <p class="sub">Ουρολογικές επεμβάσεις · EAU 2022 (Figure 2), ACCP 2022, PAUSE-URO</p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="calc" id="t-calc">Υπολογισμός</button>
+    <button role="tab" aria-selected="false" data-tab="fig" id="t-fig">Figure 2</button>
+    <button role="tab" aria-selected="false" data-tab="info" id="t-info">Πηγές</button>
+  </nav>
+</header>
+
+<section class="panel" id="p-calc">
+  <div class="block">
+    <h2>1 · Επέμβαση</h2>
+    <select id="proc" aria-label="Επέμβαση"></select>
+    <div class="meta" id="procMeta"></div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="f" for="bleed">Αιμορραγικός κίνδυνος</label>
+        <select id="bleed"><option value="high">Υψηλός (≥2% μείζων αιμορραγία)</option><option value="lowmod">Χαμηλός–μέτριος</option><option value="minimal">Ελάχιστος</option></select></div>
+      <div><label class="f" for="date">Ημερομηνία επέμβασης</label><input type="date" id="date"></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>2 · Φάρμακα (εμπορική ονομασία)</h2>
+    <input type="text" id="q" placeholder="π.χ. Eliquis, Sintrom, Plavix…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Αναζήτηση φαρμάκου">
+    <ul class="sugg" id="sugg" hidden></ul>
+    <div class="drugs" id="drugs"></div>
+    <p class="hint">Δέχεται εμπορικό όνομα ή δραστική ουσία, με λατινικούς ή ελληνικούς χαρακτήρες. Μπορείς να προσθέσεις περισσότερα από ένα.</p>
+  </div>
+
+  <div class="block" id="qRenal" hidden>
+    <h2>3 · DOAC</h2>
+    <label class="f" for="proto">Πρωτόκολλο</label>
+    <select id="proto" style="margin-bottom:10px"><option value="accp">ACCP 2022 (PAUSE)</option><option value="pauseuro">PAUSE-URO (ουρολογικό, 2026)</option></select>
+    <label class="f" for="crcl">CrCl (mL/min, Cockcroft–Gault)</label>
+    <input type="number" id="crcl" inputmode="numeric" min="0" max="200" placeholder="άφησέ το κενό αν δεν είναι γνωστό">
+    <p class="hint">Αλλάζει τις ημέρες για dabigatran (όριο 50) και δίνει προειδοποίηση κάτω από 30. Το PAUSE-URO χρησιμοποιεί eGFR αντί για CrCl.</p>
+  </div>
+
+  <div class="block" id="qThromb" hidden>
+    <h2>Θρομβωτικός κίνδυνος (ACCP Πίνακας 1)</h2>
+    <p class="hint" style="margin-top:0">Σημείωσε ό,τι ισχύει. Μετράει η υψηλότερη κατηγορία. Επιβεβαίωσε με τον θεράποντα.</p>
+    <fieldset class="checks" id="thrombChecks"></fieldset>
+    <details class="mini"><summary>Υπολογισμός CHA₂DS₂-VASc</summary><fieldset class="checks" id="chads"></fieldset><div class="risk-out" id="chadsOut"></div></details>
+    <div class="risk-out" id="thrombOut"></div>
+  </div>
+
+  <div class="block" id="qAP" hidden>
+    <h2>Αντιαιμοπεταλιακά</h2>
+    <div id="asaQ">
+      <label class="f">Ένδειξη ασπιρίνης</label>
+      <div class="seg">
+        <label><input type="radio" name="asa" value="primary">Πρωτογενής πρόληψη</label>
+        <label><input type="radio" name="asa" value="secondary">Δευτερογενής πρόληψη</label>
+      </div>
+    </div>
+    <fieldset class="checks" style="margin-top:10px" id="apChecks">
+      <div class="grp high">Πολύ υψηλός κίνδυνος (EAU R26–27)</div>
+      <label><input type="checkbox" id="ap_des">Stent με φάρμακο (DES) τους τελευταίους 6 μήνες</label>
+      <label><input type="checkbox" id="ap_bms">Γυμνό stent (BMS) τις τελευταίες 6 εβδομάδες</label>
+      <label><input type="checkbox" id="ap_cva">TIA ή εγκεφαλικό τις τελευταίες 30 ημέρες</label>
+    </fieldset>
+  </div>
+
+  <div id="results" style="display:flex;flex-direction:column;gap:14px"></div>
+  <div class="row" id="actions" hidden>
+    <button class="btn ghost" id="copy" type="button">Αντιγραφή σύνοψης</button>
+    <button class="btn ghost" id="reset" type="button">Νέος ασθενής</button>
+  </div>
+</section>
+
+<section class="panel" id="p-fig" hidden>
+  <div class="block">
+    <h2>EAU 2022 · Figure 2</h2>
+    <p class="hint" style="margin-top:0">«The most widely used antithrombotic agents in patients undergoing urologic surgery». Απαιτούμενο διάστημα διακοπής πριν την επέμβαση (αν επιθυμείται διακοπή). Μεταγραφή από τη σελίδα 14 του PDF.</p>
+    <div class="scroll"><table id="figTable"></table></div>
+  </div>
+  <div class="block prose">
+    <h2>Συστάσεις EAU που συνοδεύουν το Figure 2</h2>
+    <ul>
+      <li><b>R24</b> Αντιαιμοπεταλιακά: διακοπή πριν την επέμβαση, χωρίς εναλλακτική αγωγή, εκτός πολύ υψηλού κινδύνου (strong). «Five days is an appropriate time to stop antiplatelet agents.»</li>
+      <li><b>R25 / R29</b> Επανέναρξη όταν η αιμορραγία δεν είναι πλέον σοβαρός κίνδυνος, συνήθως 4 ημέρες μετά.</li>
+      <li><b>R26 / R27</b> Πολύ υψηλός κίνδυνος (DES &lt;6 μήνες, BMS &lt;6 εβδομάδες, TIA/εγκεφαλικό &lt;30 ημέρες): αναβολή αν γίνεται, αλλιώς συνέχιση των φαρμάκων.</li>
+      <li><b>R28</b> Αντιπηκτικά: διακοπή (Figure 2) χωρίς εναλλακτική αγωγή, εκτός πολύ υψηλού κινδύνου. Με CrCl &lt;30 δεν πρέπει να δίνονται dabigatran, apixaban, rivaroxaban, edoxaban.</li>
+      <li><b>R30</b> Νέα VTE: αναβολή τουλάχιστον 1 μήνα, ιδανικά 3.</li>
+      <li><b>R31</b> Σοβαρή θρομβοφιλία (π.χ. έλλειψη αντιθρομβίνης, αντιφωσφολιπιδικό): ηπαρίνη ή LMWH κατά την επέμβαση αντί για διακοπή (weak).</li>
+      <li><b>R32</b> Μηχανικές βαλβίδες υψηλού κινδύνου (π.χ. caged-ball) σε warfarin: bridging με LMWH. Warfarin stop 5 ημέρες πριν, LMWH από 4 ημέρες πριν, όχι LMWH την ημέρα της επέμβασης, επανέναρξη LMWH και warfarin μετά.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel" id="p-info" hidden>
+  <div class="block prose">
+    <h2>Πώς βγαίνει η σύσταση</h2>
+    <ul>
+      <li><b>Ημέρες διακοπής:</b> η συγκεκριμένη τιμή είναι της ACCP 2022 ανάλογα με τον αιμορραγικό κίνδυνο. Δίπλα φαίνεται πάντα το εύρος του Figure 2 της EAU.</li>
+      <li><b>Μέτρηση ημερών:</b> «διακοπή 5 ημέρες» σημαίνει 5 πλήρεις ημέρες χωρίς φάρμακο πριν την ημέρα της επέμβασης. Η τελευταία δόση είναι την 6η ημέρα πριν (όπως στα σχήματα της ACCP).</li>
+      <li><b>Bridging:</b> μόνο σε VKA με υψηλό θρομβωτικό κίνδυνο (ACCP GS8). Όχι σε χαμηλό ή μέτριο (GS9), όχι στην κολπική μαρμαρυγή γενικά (GS6), ποτέ στα DOAC.</li>
+      <li><b>Επανέναρξη:</b> ACCP (VKA D0–D1, DOAC 24 ή 48–72 ώρες, αντιαιμοπεταλιακά ≤24 ώρες σε δόση συντήρησης). Η EAU λέει «συνήθως 4 ημέρες». Πάντα μετά από αιμόσταση.</li>
+      <li><b>PAUSE-URO:</b> για τα DOAC μπορείς να διαλέξεις το ουρολογικό πρωτόκολλο (διακοπή 2 ημέρες, επανέναρξη D+1 σε μειωμένη δόση για 10 ημέρες). Είναι μελέτη ενός κέντρου χωρίς ομάδα σύγκρισης. Η εφαρμογή δείχνει τα αποτελέσματα ανά επέμβαση όπου υπάρχουν.</li>
+    </ul>
+  </div>
+  <div class="block">
+    <h2>Επεμβάσεις και αιμορραγικός κίνδυνος</h2>
+    <p class="hint" style="margin-top:0"><b>ACCP</b> = ρητά στον Πίνακα 2 της ACCP. <b>5.11</b> = από τη σύνοψη του Πίνακα 5.11. <b>εκτίμηση</b> = δική μου κατάταξη, για έλεγχο.</p>
+    <div class="scroll"><table id="procTable"></table></div>
+  </div>
+  <div class="block">
+    <h2>Εμπορικά ονόματα</h2>
+    <p class="hint" style="margin-top:0">Με <span class="verify">επιβεβαίωσε</span> όσα δεν είμαι βέβαιος ότι κυκλοφορούν στην Ελλάδα με αυτό το όνομα.</p>
+    <div class="scroll"><table id="brandTable"></table></div>
+  </div>
+  <div class="block prose">
+    <h2>Πηγές</h2>
+    <ul>
+      <li>Tikkinen KAO et al. EAU Guidelines on Thromboprophylaxis in Urological Surgery, 2022 (Figure 2, R24–R32).</li>
+      <li>Douketis JD et al. Perioperative Management of Antithrombotic Therapy. CHEST Guideline. Chest 2022;162:e207–e243.</li>
+      <li>Douketis JD et al. BRIDGE. N Engl J Med 2015;373:823–833.</li>
+      <li>Carl N et al. PAUSE-URO. Eur Urol Focus 2026. doi:10.1016/j.euf.2026.08.008.</li>
+      <li>Σύνοψη project «Πίνακας 5.11» (29/11/2026).</li>
+    </ul>
+    <button class="btn ghost" id="showDisc" type="button">Προβολή αποποίησης ευθύνης</button>
+  </div>
+</section>
+<p class="note-top">Βοήθημα για γιατρούς. Δεν αντικαθιστά την κλινική κρίση.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- DATA ---------- */
+const SUB={
+ warfarin:{n:"Warfarin",cls:"vka",fig:"3–5 ημέρες"},
+ acenocoumarol:{n:"Acenocoumarol",cls:"vka",fig:"δεν αναφέρεται (warfarin 3–5 ημέρες)"},
+ phenprocoumon:{n:"Phenprocoumon",cls:"vka",fig:"δεν αναφέρεται"},
+ apixaban:{n:"Apixaban",cls:"doac",fig:"1–3 ημέρες"},
+ rivaroxaban:{n:"Rivaroxaban",cls:"doac",fig:"1–3 ημέρες"},
+ edoxaban:{n:"Edoxaban",cls:"doac",fig:"1–3 ημέρες"},
+ dabigatran:{n:"Dabigatran",cls:"doac",fig:"1–3 ημέρες"},
+ enoxaparin:{n:"Enoxaparin",cls:"lmwh",fig:"12–24 ώρες"},
+ tinzaparin:{n:"Tinzaparin",cls:"lmwh",fig:"12–24 ώρες"},
+ dalteparin:{n:"Dalteparin",cls:"lmwh",fig:"12–24 ώρες"},
+ nadroparin:{n:"Nadroparin",cls:"lmwh",fig:"12–24 ώρες"},
+ bemiparin:{n:"Bemiparin",cls:"lmwh",fig:"12–24 ώρες"},
+ fondaparinux:{n:"Fondaparinux",cls:"fonda",fig:"24 ώρες"},
+ ufh:{n:"Ηπαρίνη (UFH)",cls:"ufh",fig:"12 ώρες"},
+ aspirin:{n:"Aspirin",cls:"asa",fig:"3–7 ημέρες"},
+ clopidogrel:{n:"Clopidogrel",cls:"p2y12",fig:"5 ημέρες",days:5,accp:"5 ημέρες"},
+ ticagrelor:{n:"Ticagrelor",cls:"p2y12",fig:"5 ημέρες",days:5,accp:"3–5 ημέρες"},
+ prasugrel:{n:"Prasugrel",cls:"p2y12",fig:"5 (–7) ημέρες",days:7,accp:"7 ημέρες (σχήμα 3: 7–10)"},
+ cilostazol:{n:"Cilostazol",cls:"otherap",fig:"δεν αναφέρεται"},
+ dipyridamole:{n:"Dipyridamole",cls:"otherap",fig:"δεν αναφέρεται"}
+};
+const CLSN={vka:"Ανταγωνιστής βιτ. K",doac:"DOAC",lmwh:"LMWH",fonda:"Έμμεσος αναστολέας Xa",ufh:"Ηπαρίνη",asa:"Αντιαιμοπεταλιακό (COX)",p2y12:"Αναστολέας P2Y12",otherap:"Αντιαιμοπεταλιακό"};
+// brand, substances, greek aliases, verify flag
+const BRANDS=[
+ ["Sintrom",["acenocoumarol"],["σιντρομ"]],
+ ["Panwarfin",["warfarin"],["πανβαρφιν","πανγουορφιν"],1],
+ ["Coumadin",["warfarin"],["κουμαντιν"],1],
+ ["Marcoumar",["phenprocoumon"],[],1],
+ ["Eliquis",["apixaban"],["ελικουις","ελικις"]],
+ ["Xarelto",["rivaroxaban"],["ξαρελτο","ζαρελτο"]],
+ ["Pradaxa",["dabigatran"],["πραδαξα","πραντακσα","πραδακσα"]],
+ ["Lixiana",["edoxaban"],["λιξιανα","λικσιανα"]],
+ ["Roteas",["edoxaban"],["ροτεας"],1],
+ ["Clexane",["enoxaparin"],["κλεξαν","κλεξανε"]],
+ ["Inhixa",["enoxaparin"],["ινιξα"],1],
+ ["Innohep",["tinzaparin"],["ινοχεπ","ινοεπ"]],
+ ["Fragmin",["dalteparin"],["φραγκμιν","φραγμιν"]],
+ ["Fraxiparine",["nadroparin"],["φραξιπαριν","φραξιπαρινη"]],
+ ["Ivor",["bemiparin"],["ιβορ","ιβορ"],1],
+ ["Arixtra",["fondaparinux"],["αριξτρα"]],
+ ["Heparin",["ufh"],["ηπαρινη"]],
+ ["Aspirin",["aspirin"],["ασπιρινη","ασπιριν"]],
+ ["Aspirin Protect",["aspirin"],["ασπιρινη προτεκτ"],1],
+ ["Salospir",["aspirin"],["σαλοσπιρ"]],
+ ["Plavix",["clopidogrel"],["πλαβιξ"]],
+ ["Iscover",["clopidogrel"],["ισκοβερ"],1],
+ ["DuoPlavin",["clopidogrel","aspirin"],["ντουοπλαβιν","δυοπλαβιν"]],
+ ["Efient",["prasugrel"],["εφιεντ"]],
+ ["Brilique",["ticagrelor"],["μπριλικ","μπριλικε"]],
+ ["Pletal",["cilostazol"],["πλεταλ"],1],
+ ["Persantin",["dipyridamole"],["περσαντιν"],1]
+];
+// procedures: id, el, en, risk, source (accp | t511 | est), note
+const PROCS=[
+ ["Λιθίαση",[
+  ["urs","Ουρητηροσκόπηση / RIRS","URS / RIRS","lowmod","t511","Πίνακας 5.11: χαμηλός αιμορραγικός κίνδυνος. Warfarin και DOAC «may be continued» (βάσει αναδρομικών ουρολογικών δεδομένων)."],
+  ["swl","Εξωσωματική λιθοτριψία","SWL","high","t511",""],
+  ["pcnl","Διαδερμική νεφρολιθοτριψία","PCNL","high","t511",""],
+  ["nephrostomy","Διαδερμική νεφροστομία","Nephrostomy","high","t511",""],
+  ["jj","Τοποθέτηση / αλλαγή JJ","Ureteral stent","lowmod","est",""]]],
+ ["Προστάτης",[
+  ["turp","Διουρηθρική προστατεκτομή","TURP","high","accp",""],
+  ["eep","Ενουκλεασμός (HoLEP / ThuLEP)","EEP","high","est","Η ACCP αναφέρει «transurethral prostate resection»· η ενουκλεάση κατατάσσεται εδώ κατ' αναλογία."],
+  ["pvp","Φωτοεξάχνωση laser","PVP / vaporisation","lowmod","est","Η κατάταξη είναι εκτίμηση. Οι πηγές του project δεν καλύπτουν ειδικά το PVP."],
+  ["simple_p","Απλή προστατεκτομή (ανοικτή / ρομποτική)","Simple prostatectomy","high","est",""],
+  ["rp","Ριζική προστατεκτομή","Radical prostatectomy","high","accp","Μείζων ογκολογική, >45 λεπτά."],
+  ["pbx","Βιοψία προστάτη","Prostate biopsy","lowmod","est",""]]],
+ ["Κύστη / ουρήθρα",[
+  ["turbt","Διουρηθρική εκτομή όγκου κύστης","TURBT","high","accp",""],
+  ["cystectomy","Ριζική κυστεκτομή","Radical cystectomy","high","accp","Μείζων ογκολογική με αναστόμωση."],
+  ["cysto_bx","Κυστεοσκόπηση με βιοψία","Cystoscopy + biopsy","lowmod","est",""],
+  ["cysto","Διαγνωστική κυστεοσκόπηση","Diagnostic cystoscopy","minimal","est",""],
+  ["urethrotomy","Οπτική ουρηθροτομή","Urethrotomy","lowmod","est",""],
+  ["urethroplasty","Ουρηθροπλαστική","Urethroplasty","high","est","Αναστόμωση· η ACCP κατατάσσει τις ουρολογικές επεμβάσεις με αναστόμωση στον υψηλό κίνδυνο."],
+  ["botox","Ενδοκυστική έγχυση botulinum","Intravesical botox","lowmod","est",""],
+  ["sling","Ταινία ακράτειας (TVT / TOT)","Mid-urethral sling","lowmod","est",""],
+  ["cath","Αλλαγή καθετήρα / κυστεοστομίας","Catheter change","minimal","est",""]]],
+ ["Νεφρός / επινεφρίδιο",[
+  ["rn","Ριζική νεφρεκτομή","Radical nephrectomy","high","accp",""],
+  ["pn","Μερική νεφρεκτομή","Partial nephrectomy","high","accp",""],
+  ["nu","Νεφροουρητηρεκτομή","Nephroureterectomy","high","accp",""],
+  ["pyelo","Πυελοπλαστική","Pyeloplasty","high","accp","Ουρολογική επέμβαση με αναστόμωση."],
+  ["kbx","Βιοψία νεφρού","Kidney biopsy","high","accp",""],
+  ["adrenal","Επινεφριδιεκτομή","Adrenalectomy","high","est",""]]],
+ ["Όσχεο / πέος",[
+  ["orch","Ορχεκτομή","Orchiectomy","lowmod","est",""],
+  ["hydro","Υδροκήλη / σπερματοκήλη","Hydrocele / spermatocele","lowmod","est","Το όσχεο αιμορραγεί εύκολα. Σκέψου υψηλό κίνδυνο αν η επέμβαση είναι εκτεταμένη."],
+  ["varico","Κιρσοκήλη","Varicocele","lowmod","est",""],
+  ["vasectomy","Βαζεκτομή","Vasectomy","lowmod","est",""],
+  ["circ","Περιτομή","Circumcision","lowmod","est",""],
+  ["ipp","Πεϊκή πρόθεση","Penile prosthesis","high","est","Κίνδυνος αιματώματος και λοίμωξης της πρόθεσης."]]],
+ ["Άλλο",[
+  ["other","Άλλη επέμβαση (επέλεξε κίνδυνο)","Other","lowmod","est","Η ACCP κατατάσσει κάθε μείζονα επέμβαση >45 λεπτά και κάθε επέμβαση με νευραξονική αναισθησία στον υψηλό κίνδυνο."]]]
+];
+const THROMB=[
+ ["high","h_mitral","Μηχανική μιτροειδής με παράγοντα κινδύνου για εγκεφαλικό*"],
+ ["high","h_cage","Μηχανική βαλβίδα caged-ball ή tilting-disc"],
+ ["high","h_stroke","Μηχανική βαλβίδα ή ΚΜ με εγκεφαλικό / TIA <3 μήνες"],
+ ["high","h_af7","ΚΜ με CHA₂DS₂-VASc ≥7 ή ρευματική βαλβιδοπάθεια"],
+ ["high","h_vte1","VTE <1 μήνα"],
+ ["high","h_vte3","VTE 1–3 μήνες"],
+ ["high","h_thrombo","Σοβαρή θρομβοφιλία ή αντιφωσφολιπιδικά αντισώματα"],
+ ["high","h_ca","Ενεργός καρκίνος με υψηλό κίνδυνο VTE"],
+ ["mid","i_mitral","Μηχανική μιτροειδής χωρίς παράγοντα κινδύνου"],
+ ["mid","i_aortic","Bileaflet μηχανική αορτική με παράγοντα κινδύνου*"],
+ ["mid","i_af","ΚΜ με CHA₂DS₂-VASc 5–6"],
+ ["mid","i_vte","VTE 3–12 μήνες ή υποτροπιάζουσα VTE"],
+ ["mid","i_thrombo","Μη σοβαρή θρομβοφιλία"],
+ ["mid","i_ca","Ενεργός ή πρόσφατος καρκίνος"],
+ ["low","l_aortic","Bileaflet μηχανική αορτική χωρίς παράγοντα κινδύνου"],
+ ["low","l_af","ΚΜ με CHA₂DS₂-VASc 1–4, χωρίς εγκεφαλικό / TIA"],
+ ["low","l_vte","VTE >12 μήνες"]
+];
+const CHADS=[["c_chf","Καρδιακή ανεπάρκεια",1],["c_htn","Υπέρταση",1],["c_age75","Ηλικία ≥75",2],["c_dm","Σακχαρώδης διαβήτης",1],["c_stroke","Εγκεφαλικό / TIA / θρομβοεμβολή",2],["c_vasc","Αγγειακή νόσος",1],["c_age65","Ηλικία 65–74",1],["c_f","Γυναίκα",1]];
+const RISKN={high:"Υψηλός",lowmod:"Χαμηλός–μέτριος",minimal:"Ελάχιστος"};
+const SRCN={accp:"ACCP Πίνακας 2",t511:"Πίνακας 5.11",est:"εκτίμηση"};
+
+/* ---------- HELPERS ---------- */
+const $=s=>document.querySelector(s);
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ς/g,"σ").trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const PROC_INDEX={};PROCS.forEach(g=>g[1].forEach(p=>PROC_INDEX[p[0]]=p));
+
+/* ---------- STATE ---------- */
+let chosen=[]; // {label, subs:[...], verify}
+let isExample=true;
+
+/* ---------- BUILD UI ---------- */
+function buildProc(){
+  const sel=$("#proc");
+  sel.innerHTML='<option value="">Επέλεξε επέμβαση…</option>'+PROCS.map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(p=>'<option value="'+p[0]+'">'+esc(p[1])+' · '+esc(p[2])+'</option>').join("")+'</optgroup>').join("");
+}
+function buildThromb(){
+  let h="",last="";const gn={high:"Υψηλός",mid:"Μέτριος",low:"Χαμηλός"};
+  THROMB.forEach(t=>{if(t[0]!==last){h+='<div class="grp '+t[0]+'">'+gn[t[0]]+'</div>';last=t[0]}h+='<label><input type="checkbox" id="'+t[1]+'" data-g="'+t[0]+'">'+esc(t[2])+'</label>'});
+  h+='<p class="hint">*ΚΜ, προηγούμενο εγκεφαλικό/TIA, προηγούμενη θρόμβωση βαλβίδας, ρευματική καρδιοπάθεια, υπέρταση, διαβήτης, καρδιακή ανεπάρκεια, ηλικία ≥75.</p>';
+  $("#thrombChecks").innerHTML=h;
+  $("#chads").innerHTML=CHADS.map(c=>'<label><input type="checkbox" id="'+c[0]+'" data-p="'+c[2]+'">'+esc(c[1])+' (+'+c[2]+')</label>').join("");
+}
+function buildTables(){
+  const fig=[
+   ["Αντιπηκτικά","Direct thrombin inhibitors","Dabigatran","1–3 ημέρες"],
+   ["","Indirect thrombin inhibitors","UFH","12 ώρες"],["","","LMWH","12–24 ώρες"],["","","Fondaparinux","24 ώρες"],
+   ["","Vitamin K antagonists","Warfarin","3–5 ημέρες"],
+   ["","Direct Xa inhibitors","Apixaban","1–3 ημέρες"],["","","Edoxaban","1–3 ημέρες"],["","","Rivaroxaban","1–3 ημέρες"],
+   ["Αντιαιμοπεταλιακά","COX inhibitors","Aspirin","3–7 ημέρες"],
+   ["","Glycoprotein IIb/IIIa inhibitors","Abciximab","5 ημέρες"],["","","Eptifibatide","5 ημέρες"],["","","Tirofiban","5 ημέρες"],
+   ["","ADP inhibitors","Clopidogrel","5 ημέρες"],["","","Prasugrel","5 (–7) ημέρες"],["","","Ticagrelor","5 ημέρες"]];
+  $("#figTable").innerHTML="<tr><th>Ομάδα</th><th>Κατηγορία</th><th>Ουσία</th><th>Διακοπή</th></tr>"+fig.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td><td><b>"+esc(r[2])+"</b></td><td class=n>"+esc(r[3])+"</td></tr>").join("");
+  let pt="<tr><th>Επέμβαση</th><th>Κίνδυνος</th><th>Βάση</th></tr>";
+  PROCS.forEach(g=>g[1].forEach(p=>{if(p[0]!=="other")pt+="<tr><td>"+esc(p[1])+" <small>("+esc(p[2])+")</small></td><td><span class='chip "+p[3]+"'>"+RISKN[p[3]]+"</span></td><td>"+SRCN[p[4]]+"</td></tr>"}));
+  $("#procTable").innerHTML=pt;
+  $("#brandTable").innerHTML="<tr><th>Εμπορικό</th><th>Ουσία</th><th>Κατηγορία</th></tr>"+BRANDS.map(b=>"<tr><td><b>"+esc(b[0])+"</b>"+(b[3]?" <span class=verify>επιβεβαίωσε</span>":"")+"</td><td>"+b[1].map(s=>SUB[s].n).join(" + ")+"</td><td>"+b[1].map(s=>CLSN[SUB[s].cls]).join(" + ")+"</td></tr>").join("");
+}
+
+/* ---------- SEARCH ---------- */
+function search(q){
+  const n=norm(q);if(!n)return[];
+  const out=[];
+  BRANDS.forEach(b=>{const keys=[norm(b[0])].concat(b[2].map(norm));if(keys.some(k=>k.startsWith(n)||(n.length>=3&&k.includes(n))))out.push({label:b[0],subs:b[1],verify:!!b[3]})});
+  Object.keys(SUB).forEach(k=>{const s=SUB[k];if(norm(s.n).startsWith(n)||(n.length>=3&&norm(s.n).includes(n)))out.push({label:s.n,subs:[k],generic:true})});
+  return out.slice(0,8);
+}
+function renderSugg(){
+  const q=$("#q").value,list=search(q),ul=$("#sugg");
+  if(!q.trim()){ul.hidden=true;return}
+  if(!list.length){ul.innerHTML='<li><button type="button" disabled>Δεν βρέθηκε. Δοκίμασε τη δραστική ουσία.</button></li>';ul.hidden=false;return}
+  ul.innerHTML=list.map((r,i)=>'<li><button type="button" data-i="'+i+'"><span>'+esc(r.label)+(r.verify?' <span class=verify>επιβεβαίωσε</span>':'')+'</span><small>'+(r.generic?'δραστική ουσία':r.subs.map(s=>SUB[s].n).join(" + "))+'</small></button></li>').join("");
+  ul.hidden=false;
+  ul.querySelectorAll("button[data-i]").forEach(b=>b.addEventListener("click",()=>{addDrug(list[+b.dataset.i])}));
+}
+function addDrug(r){
+  chosen=chosen.filter(c=>!c.example);
+  if(!chosen.some(c=>c.label===r.label))chosen.push(r);
+  $("#q").value="";$("#sugg").hidden=true;render();
+}
+
+/* ---------- LOGIC ---------- */
+function thrombRisk(){
+  const g=[...document.querySelectorAll("#thrombChecks input:checked")].map(i=>i.dataset.g);
+  if(g.includes("high"))return"high";if(g.includes("mid"))return"mid";if(g.includes("low"))return"low";return null;
+}
+const isChk=id=>{const e=document.getElementById(id);return!!(e&&e.checked)};
+function ctx(){
+  const crclV=$("#crcl").value.trim();
+  return{proc:PROC_INDEX[$("#proc").value]||null,bleed:$("#bleed").value,date:$("#date").value,
+    crcl:crclV===""?null:+crclV,tr:thrombRisk(),proto:$("#proto").value,
+    asa:(document.querySelector('input[name=asa]:checked')||{}).value||null,
+    apVeryHigh:isChk("ap_des")||isChk("ap_bms")||isChk("ap_cva"),
+    dapt:false};
+}
+/* result: {stop:{txt, last (day offset of last dose) | null, cont:bool, maybe:bool}, bridge:{txt,lvl}, restart:{txt, day}, src:[], warn:[] , bridgeDays:[from,to]} */
+function compute(sk,c){
+  const s=SUB[sk],b=c.bleed,r={src:[],warn:[]};
+  const ursNote=c.proc&&c.proc[0]==="urs";
+  if(s.cls==="vka"){
+    const days=sk==="acenocoumarol"?3:sk==="phenprocoumon"?10:5;
+    if(b==="minimal"){r.stop={cont:true,txt:"Συνέχιση"}}
+    else r.stop={txt:"Διακοπή "+days+" ημέρες πριν"+(sk==="phenprocoumon"?" (10–12)":""),last:-(days+1)};
+    if(b==="minimal")r.bridge={lvl:"go",txt:"Δεν χρειάζεται"};
+    else if(c.tr==="high")r.bridge={lvl:"warn",txt:"Ναι. Θεραπευτική LMWH από D-3, τελευταία δόση το πρωί της D-1 στο μισό της ημερήσιας. Μετεγχειρητικά θεραπευτική LMWH "+(b==="high"?"μετά από 48–72 ώρες":"μετά από 24 ώρες")+", μέχρι θεραπευτικό INR.",days:[-3,-1]};
+    else if(c.tr==="mid")r.bridge={lvl:"go",txt:"Όχι routine. Σε επιλεγμένους ασθενείς μπορεί να εξεταστεί (ACCP, χωρίς κριτήρια). Απόφαση με τον θεράποντα."};
+    else if(c.tr==="low")r.bridge={lvl:"go",txt:"Όχι"};
+    else r.bridge={lvl:"warn",txt:"Συμπλήρωσε τον θρομβωτικό κίνδυνο. Bridging μόνο αν είναι υψηλός."};
+    r.restart=b==="minimal"?{txt:"Χωρίς διακοπή"}:{txt:"Το βράδυ της επέμβασης (D0) ή την επομένη (D+1), στη συνήθη δόση, εφόσον υπάρχει αιμόσταση.",day:1,day0:0};
+    r.src.push("EAU Figure 2: warfarin "+SUB.warfarin.fig+(sk!=="warfarin"?" ("+s.n.toLowerCase()+" δεν αναφέρεται)":"")+".");
+    r.src.push("ACCP: warfarin διακοπή 5 ημέρες, επανέναρξη εντός 24 ωρών. Acenocoumarol: συντομότερη διακοπή (2–3 ημέρες). Phenprocoumon: 10–12 ημέρες.");
+    r.src.push("ACCP: bridging μόνο σε υψηλό θρομβωτικό κίνδυνο (GS8). Όχι σε χαμηλό/μέτριο (GS9). Στην ΚΜ ισχυρή σύσταση κατά (GS6). BRIDGE: χωρίς bridging μη κατώτερο για θρομβοεμβολή, λιγότερη μείζων αιμορραγία.");
+    r.src.push("EAU R29: επανέναρξη όταν η αιμορραγία δεν είναι πλέον σοβαρός κίνδυνος, συνήθως 4 ημέρες μετά.");
+    if(sk==="acenocoumarol")r.warn.push({t:"Οι 3 ημέρες για acenocoumarol είναι συνδυασμός ACCP (2–3) και EAU (3–5 για warfarin). Η EAU δεν αναφέρει ρητά acenocoumarol."});
+    if(isChk("h_cage"))r.warn.push({t:"EAU R32: μηχανική βαλβίδα υψηλού κινδύνου σε VKA. Bridging με LMWH (strong).",red:1});
+  }
+  else if(s.cls==="doac"){
+    const dabiLow=sk==="dabigatran"&&c.crcl!==null&&c.crcl<50;
+    let days=b==="high"?(dabiLow?4:2):b==="lowmod"?(dabiLow?2:1):0;
+    const PU=c.proto==="pauseuro"&&b!=="minimal";
+    if(PU)days=dabiLow?4:2;
+    if(b==="minimal")r.stop={cont:true,maybe:true,txt:"Συνέχιση (ή παράλειψη μόνο της δόσης της ημέρας)"};
+    else r.stop={txt:"Διακοπή "+days+" "+(days===1?"ημέρα":"ημέρες")+" πριν"+(PU?" (PAUSE-URO)":""),last:-(days+1)};
+    r.bridge={lvl:"go",txt:"Όχι, ανεξάρτητα από τον θρομβωτικό κίνδυνο."};
+    if(PU){const rd={apixaban:"2,5 mg x2",rivaroxaban:"10 mg x1",edoxaban:"30 mg x1",dabigatran:"110 mg x2"}[sk];
+      r.restart={txt:"Το πρωί της D+1 σε μειωμένη δόση "+rd+" για 10 ημέρες (D+1 έως D+10). Από τη D+11 η αρχική δόση. Αν ήδη έπαιρνε μειωμένη δόση, συνεχίζει τη δική του.",day:1,pu:1};}
+    else r.restart=b==="minimal"?{txt:"Χωρίς διακοπή"}:b==="high"?{txt:"48–72 ώρες μετά (D+2 έως D+3), εφόσον υπάρχει αιμόσταση.",day:2,day2:3}:{txt:"Περίπου 24 ώρες μετά (D+1), εφόσον υπάρχει αιμόσταση.",day:1};
+    r.src.push("EAU Figure 2: "+s.n.toLowerCase()+" "+s.fig+".");
+    r.src.push("ACCP (PAUSE): 1 ημέρα πριν σε χαμηλό/μέτριο, 2 ημέρες πριν σε υψηλό αιμορραγικό κίνδυνο. Dabigatran με CrCl <50: 2 και 4 ημέρες (GS23). Επανέναρξη ~24 ώρες ή 48–72 ώρες.");
+    r.src.push("ACCP: σε επιλεγμένους ασθενείς υψηλού κινδύνου VTE μπορεί να δοθεί προφυλακτική LMWH (π.χ. enoxaparin 40 mg) τις πρώτες 48–72 ώρες.");
+    r.src.push("PAUSE-URO (Carl et al., Eur Urol Focus 2026): διακοπή 2 ημέρες πριν (dabigatran με eGFR <50: 4), επανέναρξη το πρωί της D+1 σε μειωμένη δόση (apixaban 2,5 mg x2, rivaroxaban 10 mg x1, edoxaban 30 mg x1, dabigatran 110 mg x2) για 10 ημέρες, χωρίς bridging. Κλινικά σημαντική αιμορραγία 4,3%, μείζων <1%. Προοπτική μελέτη ενός κέντρου, χωρίς ομάδα σύγκρισης, 480 ασθενείς.");
+    if(ursNote)r.src.push("Πίνακας 5.11 (URS): DOAC «may be continued», ή διακοπή 1 ημέρα πριν. Στηρίζεται μόνο σε αναδρομικά ουρολογικά δεδομένα.");
+    if(b!=="minimal"&&c.proc){const pid=c.proc[0];
+      const PUD={eep:"HoLEP στο PAUSE-URO: 12/130 αιμορραγίες (9,2%), πάνω από το όριο ασφαλείας 8%. Οι συγγραφείς προτείνουν προσοχή στις ενδοουρολογικές επεμβάσεις.",turbt:"TURBT στο PAUSE-URO: 5/87 αιμορραγίες (5,7%).",pbx:"Βιοψία προστάτη: σπάνιες αιμορραγίες στο PAUSE-URO (79 ασθενείς).",rp:"Ρομποτική ριζική προστατεκτομή: σπάνιες αιμορραγίες στο PAUSE-URO (66 ασθενείς).",urs:"URS: σπάνιες αιμορραγίες στο PAUSE-URO (59 ασθενείς).",pn:"RAPN/RN: σπάνιες αιμορραγίες στο PAUSE-URO (42 ασθενείς).",rn:"RAPN/RN: σπάνιες αιμορραγίες στο PAUSE-URO (42 ασθενείς).",pcnl:"PCNL: μόνο 12 ασθενείς στο PAUSE-URO.",cystectomy:"Η ριζική κυστεκτομή με εκτροπή ούρων ήταν κριτήριο αποκλεισμού στο PAUSE-URO."}[pid];
+      if(PUD)r.src.push(PUD);
+      if(PU){if(pid==="cystectomy")r.warn.push({t:"Η ριζική κυστεκτομή με εκτροπή αποκλείστηκε από το PAUSE-URO. Το πρωτόκολλο δεν έχει μελετηθεί εδώ.",red:1});
+        else if(pid==="eep")r.warn.push({t:"HoLEP: στο PAUSE-URO η αιμορραγία ήταν 9,2%, πάνω από το όριο ασφαλείας 8%.",red:1});
+        else if(!PUD)r.warn.push({t:"Η επέμβαση αυτή δεν αναφέρεται στις ομάδες του PAUSE-URO (HoLEP, TURBT, βιοψία προστάτη, RARP, URS, RAPN/RN, PCNL)."});
+        if(c.tr==="high"&&(isChk("h_mitral")||isChk("h_cage")))r.warn.push({t:"Μηχανικές βαλβίδες ήταν κριτήριο αποκλεισμού στο PAUSE-URO."});}}
+    if(sk==="dabigatran"&&c.crcl===null&&b!=="minimal")r.warn.push({t:"Dabigatran: συμπλήρωσε CrCl. Με CrCl <50 οι ημέρες διπλασιάζονται."});
+    if(c.crcl!==null&&c.crcl<30)r.warn.push({t:"CrCl <30: η EAU σημειώνει ότι δεν πρέπει να χορηγούνται DOAC. Η ACCP προτείνει μεγαλύτερη διακοπή σε σοβαρή νεφρική δυσλειτουργία. Συνεννόηση με τον θεράποντα.",red:1});
+  }
+  else if(s.cls==="lmwh"){
+    if(b==="minimal")r.stop={cont:true,txt:"Συνέχιση ή παράλειψη της δόσης της ημέρας"};
+    else r.stop={txt:"Θεραπευτική δόση: τελευταία ~24 ώρες πριν, στο μισό της ημερήσιας",last:-1,lastTxt:"πρωί"};
+    r.bridge={lvl:"go",txt:"Δεν εφαρμόζεται"};
+    r.restart=b==="minimal"?{txt:"Χωρίς διακοπή"}:b==="high"?{txt:"Θεραπευτική δόση μετά από 48–72 ώρες. Προφυλακτική δόση μπορεί νωρίτερα.",day:2,day2:3}:{txt:"Μετά από 24 ώρες, εφόσον υπάρχει αιμόσταση.",day:1};
+    r.src.push("EAU Figure 2: LMWH 12–24 ώρες.");
+    r.src.push("ACCP: τελευταία προεγχειρητική δόση ~24 ώρες πριν στο μισό της ημερήσιας (GS20). Επανέναρξη ≥24 ώρες· σε υψηλό αιμορραγικό κίνδυνο 48–72 ώρες.");
+    r.warn.push({t:"Αν ο ασθενής παίρνει μόνο προφυλακτική δόση, αρκούν συνήθως 12 ώρες (κάτω όριο EAU Figure 2)."});
+  }
+  else if(s.cls==="fonda"){
+    r.stop=b==="minimal"?{cont:true,txt:"Συνέχιση"}:{txt:"Διακοπή 24 ώρες πριν",last:-1};
+    r.bridge={lvl:"go",txt:"Δεν εφαρμόζεται"};
+    r.restart=b==="minimal"?{txt:"Χωρίς διακοπή"}:{txt:"Όταν εξασφαλιστεί αιμόσταση (EAU: συνήθως έως 4 ημέρες).",day:1};
+    r.src.push("EAU Figure 2: fondaparinux 24 ώρες.");
+    r.warn.push({t:"Μόνο η EAU δίνει χρόνο για fondaparinux. Δεν εντόπισα ειδική σύσταση στην ACCP. Ο μακρύς χρόνος ημίσειας ζωής σε θεραπευτική δόση μπορεί να χρειάζεται μεγαλύτερη διακοπή."});
+  }
+  else if(s.cls==="ufh"){
+    r.stop=b==="minimal"?{cont:true,txt:"Συνέχιση"}:{txt:"Ενδοφλέβια: διακοπή ≥4 ώρες πριν (ACCP). Υποδόρια: 12 ώρες (EAU).",last:0};
+    r.bridge={lvl:"go",txt:"Δεν εφαρμόζεται"};
+    r.restart=b==="minimal"?{txt:"Χωρίς διακοπή"}:{txt:"≥24 ώρες μετά (ACCP GS17), χωρίς αρχικό bolus.",day:1};
+    r.src.push("EAU Figure 2: UFH 12 ώρες. ACCP: IV UFH διακοπή ≥4 ώρες (GS16), επανέναρξη ≥24 ώρες (GS17).");
+  }
+  else if(s.cls==="asa"){
+    if(b==="minimal"){r.stop={cont:true,txt:"Συνέχιση"}}
+    else if(c.apVeryHigh){r.stop={cont:true,txt:"Συνέχιση"};r.warn.push({t:"Πολύ υψηλός κίνδυνος (EAU R26–27): αναβολή της επέμβασης αν γίνεται. Αν όχι, συνέχιση των αντιαιμοπεταλιακών.",red:1})}
+    else if(c.asa==="primary")r.stop={txt:"Διακοπή 5 ημέρες πριν",last:-6};
+    else if(c.asa==="secondary")r.stop={cont:true,txt:"Συνέχιση"};
+    else r.stop={maybe:true,txt:"Εξαρτάται από την ένδειξη (συμπλήρωσε παραπάνω)"};
+    r.bridge={lvl:"go",txt:"Όχι"};
+    r.restart=r.stop.cont||r.stop.maybe?{txt:r.stop.cont?"Χωρίς διακοπή":"—"}:{txt:"Εντός 24 ωρών, εφόσον υπάρχει αιμόσταση και ένδειξη.",day:1};
+    r.src.push("EAU Figure 2: aspirin 3–7 ημέρες. EAU R24: διακοπή πριν την επέμβαση εκτός πολύ υψηλού κινδύνου (strong). «Five days is an appropriate time.»");
+    r.src.push("ACCP 29a: συνέχιση της ασπιρίνης σε μη καρδιοχειρουργικές επεμβάσεις (conditional). Αν χρειαστεί διακοπή, ≤7 ημέρες (29b).");
+    r.src.push("Πίνακας 5.11: διακοπή στην πρωτογενή πρόληψη, συνέχιση στη δευτερογενή.");
+    r.src.push("PAUSE-URO: σε ασθενείς με DOAC η μονή αντιαιμοπεταλιακή (ασπιρίνη) συνεχίστηκε περιεγχειρητικά. Η διπλή αντιαιμοπεταλιακή ήταν κριτήριο αποκλεισμού.");
+    if(c.asa==="secondary"&&b==="high")r.warn.push({t:"Δευτερογενής πρόληψη και υψηλός αιμορραγικός κίνδυνος: η EAU (R24) προτείνει διακοπή, η ACCP συνέχιση. Απόφαση ανά περίπτωση, με τον καρδιολόγο."});
+  }
+  else if(s.cls==="p2y12"){
+    if(b==="minimal"){r.stop={cont:true,txt:"Συνέχιση"}}
+    else if(c.apVeryHigh){r.stop={cont:true,txt:"Συνέχιση"};r.warn.push({t:"Πολύ υψηλός κίνδυνος (EAU R26–27): αναβολή της επέμβασης αν γίνεται. Αν όχι, συνέχιση. Απόφαση με τον καρδιολόγο.",red:1})}
+    else r.stop={txt:"Διακοπή "+s.days+" ημέρες πριν",last:-(s.days+1)};
+    r.bridge={lvl:"go",txt:"Όχι routine. Μόνο σε επιλεγμένους ασθενείς υψηλού κινδύνου (π.χ. πρόσφατο stent), με τον καρδιολόγο."};
+    r.restart=r.stop.cont?{txt:"Χωρίς διακοπή"}:{txt:"Εντός 24 ωρών σε δόση συντήρησης (όχι δόση φόρτισης), εφόσον υπάρχει αιμόσταση.",day:1};
+    r.src.push("EAU Figure 2: "+s.n.toLowerCase()+" "+s.fig+".");
+    r.src.push("ACCP: "+s.n.toLowerCase()+" "+s.accp+" (GS30–32). Επανέναρξη εντός 24 ωρών σε δόση συντήρησης (GS33). Όχι routine bridging (GS39).");
+    r.src.push("ACCP: σε διπλή αντιαιμοπεταλιακή αγωγή, συνέχιση της ασπιρίνης και διακοπή μόνο του P2Y12.");
+    if(sk==="ticagrelor")r.warn.push({t:"Ticagrelor: η ACCP δέχεται 3–5 ημέρες. Η εφαρμογή χρησιμοποιεί 5 (ίδιο με EAU)."});
+  }
+  else{ // other antiplatelet
+    r.stop={maybe:true,txt:"Δεν υπάρχει συγκεκριμένη σύσταση στις πηγές"};
+    r.bridge={lvl:"go",txt:"Όχι"};r.restart={txt:"Κατά την κρίση του θεράποντα"};
+    r.src.push("ACCP: αναφέρεται μόνο ότι η ημίσεια ζωή είναι 2–10 ώρες. Δεν δίνεται σύσταση. Το Figure 2 της EAU δεν το περιλαμβάνει.");
+  }
+  if(ursNote&&s.cls==="vka")r.src.push("Πίνακας 5.11 (URS): warfarin «may be continued».");
+  if(isChk("h_vte1")&&["vka","doac","lmwh","fonda","ufh"].includes(s.cls))r.warn.push({t:"EAU R30: VTE <1 μήνα. Αναβολή της επέμβασης τουλάχιστον 1 μήνα, ιδανικά 3.",red:1});
+  if(isChk("h_thrombo")&&["vka","doac"].includes(s.cls))r.warn.push({t:"EAU R31: σοβαρή θρομβοφιλία. Η EAU προτείνει ηπαρίνη ή LMWH κατά την επέμβαση αντί για απλή διακοπή (weak). Συνεννόηση με αιματολόγο.",red:1});
+  return r;
+}
+
+/* ---------- RENDER ---------- */
+function dstr(base,off){
+  if(!base)return"";const d=new Date(base+"T12:00:00");d.setDate(d.getDate()+off);
+  return d.toLocaleDateString("el-GR",{weekday:"short",day:"numeric",month:"numeric"});
+}
+function timeline(r){
+  if(!r.stop||r.stop.cont&&!r.stop.maybe)return"";
+  const from=Math.min(-7,(r.stop.last||0)-1),to=4;let h='<div class="tl" aria-label="Χρονοδιάγραμμα">';
+  for(let d=from;d<=to;d++){
+    let cl="";
+    if(d===0)cl="op";
+    else if(r.stop.maybe)cl=d<0&&d>=-1?"maybe":"";
+    else if(r.stop.last!==undefined&&d>r.stop.last&&d<0)cl="off";
+    else if(d>0&&r.restart&&r.restart.day&&d<r.restart.day)cl="off";
+    if(r.bridge&&r.bridge.days&&d>=r.bridge.days[0]&&d<=r.bridge.days[1])cl="br";
+    h+='<div>'+(d===0?"Χ":(d>0?"+"+d:d))+'<i class="'+cl+'"></i></div>';
+  }
+  h+="</div>";
+  const lg='<div class="legend"><span style="--c:var(--go-soft)">παίρνει</span><span style="--c:var(--stop-soft)">διακοπή</span>'+(r.bridge&&r.bridge.days?'<span style="--c:var(--warn-soft)">LMWH bridging</span>':'')+'<span style="--c:var(--ink)">επέμβαση</span></div>';
+  return h+lg;
+}
+function render(fromInit){
+  if(!fromInit)isExample=false;
+  const c=ctx();
+  // drug chips
+  $("#drugs").innerHTML=chosen.map((d,i)=>'<span class="d">'+esc(d.label)+'<button type="button" aria-label="Αφαίρεση '+esc(d.label)+'" data-rm="'+i+'">×</button></span>').join("");
+  $("#drugs").querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{chosen.splice(+b.dataset.rm,1);render()}));
+  const subs=[];chosen.forEach(d=>d.subs.forEach(s=>{if(!subs.includes(s))subs.push(s)}));
+  const cls=subs.map(s=>SUB[s].cls);
+  $("#qRenal").hidden=!cls.includes("doac");
+  $("#qThromb").hidden=!cls.some(x=>["vka","doac","lmwh","fonda","ufh"].includes(x));
+  $("#qAP").hidden=!cls.some(x=>["asa","p2y12","otherap"].includes(x));
+  $("#asaQ").hidden=!cls.includes("asa");
+  // proc meta
+  if(c.proc){$("#procMeta").innerHTML='<span class="chip '+c.proc[3]+'">Προεπιλογή: '+RISKN[c.proc[3]]+'</span><span class="chip est">'+SRCN[c.proc[4]]+'</span>'+(c.proc[5]?'<p class="hint" style="flex-basis:100%">'+esc(c.proc[5])+'</p>':'')}else $("#procMeta").innerHTML="";
+  // thrombotic
+  const tr=c.tr;$("#thrombOut").innerHTML=tr?'Θρομβωτικός κίνδυνος: <span class="chip '+({high:"high",mid:"lowmod",low:"minimal"})[tr]+'">'+({high:"Υψηλός",mid:"Μέτριος",low:"Χαμηλός"})[tr]+'</span>':'<span class="hint">Δεν έχει επιλεγεί κατηγορία.</span>';
+  let sc=0;document.querySelectorAll("#chads input:checked").forEach(i=>sc+=+i.dataset.p);
+  $("#chadsOut").textContent="CHA₂DS₂-VASc = "+sc+(sc>=7?" → υψηλός":sc>=5?" → μέτριος":sc>=1?" → χαμηλός (αν δεν υπάρχει εγκεφαλικό/TIA)":"");
+  // results
+  const res=$("#results");
+  if(!c.proc||!subs.length){res.innerHTML='<div class="empty">Επέλεξε επέμβαση και πρόσθεσε τουλάχιστον ένα φάρμακο για να δεις τη σύσταση.</div>';$("#actions").hidden=true;return}
+  let html="";const daptNote=cls.includes("asa")&&cls.includes("p2y12");
+  subs.forEach(sk=>{
+    const s=SUB[sk],r=compute(sk,c);
+    const brand=chosen.find(d=>d.subs.includes(sk));
+    const stopTag=r.stop.cont?'<span class="tag go">ΣΥΝΕΧΙΣΗ</span>':r.stop.maybe?'<span class="tag warn">ΑΠΟΦΑΣΗ</span>':'<span class="tag stop">ΔΙΑΚΟΠΗ</span>';
+    const lastDate=r.stop.last!==undefined&&!r.stop.cont&&c.date?'<span class="date">Τελευταία δόση: '+dstr(c.date,r.stop.last)+(r.stop.lastTxt?" ("+r.stop.lastTxt+")":"")+'</span>':(r.stop.last!==undefined&&!r.stop.cont?'<span class="date">Τελευταία δόση: D'+r.stop.last+'</span>':'');
+    const rsDate=r.restart&&r.restart.day&&c.date?'<span class="date">'+(r.restart.day0===0?dstr(c.date,0)+" βράδυ ή ":"")+dstr(c.date,r.restart.day)+(r.restart.day2?" – "+dstr(c.date,r.restart.day2):"")+(r.restart.pu?" (μειωμένη έως "+dstr(c.date,10)+", πλήρης από "+dstr(c.date,11)+")":"")+'</span>':'';
+    const brDate=r.bridge.days&&c.date?'<span class="date">LMWH: '+dstr(c.date,r.bridge.days[0])+' – '+dstr(c.date,r.bridge.days[1])+' πρωί</span>':'';
+    html+='<article class="result"><div class="hd"><b>'+esc(brand&&!brand.generic?brand.label+" · ":"")+esc(s.n)+'</b><span>'+CLSN[s.cls]+'</span></div>'+timeline(r)+
+      '<div class="kv"><div>Πριν</div><div>'+stopTag+'<span class="big">'+esc(r.stop.txt)+'</span>'+lastDate+'</div>'+
+      '<div>Bridging</div><div>'+(r.bridge.lvl==="warn"?'<span class="tag warn">ΠΡΟΣΟΧΗ</span>':'')+esc(r.bridge.txt)+brDate+'</div>'+
+      '<div>Μετά</div><div>'+esc(r.restart.txt)+rsDate+'</div></div>';
+    const w=r.warn.slice();if(daptNote&&s.cls==="p2y12")w.push({t:"Διπλή αντιαιμοπεταλιακή αγωγή: η ACCP προτείνει συνέχιση της ασπιρίνης και διακοπή μόνο του P2Y12."});
+    if(brand&&brand.verify)w.push({t:"Η αντιστοίχιση «"+brand.label+" → "+s.n+"» χρειάζεται επιβεβαίωση."});
+    if(w.length)html+='<div class="warns">'+w.map(x=>'<div class="warn'+(x.red?" red":"")+'">'+esc(x.t)+'</div>').join("")+'</div>';
+    html+='<details class="src"><summary>Τι λένε οι πηγές</summary><ul>'+r.src.map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul></details></article>';
+  });
+  if(isExample)html='<p class="hint" style="margin:0">Παράδειγμα: PCNL με Eliquis. Άλλαξε επέμβαση ή φάρμακο για τον δικό σου ασθενή.</p>'+html;
+  res.innerHTML=html;$("#actions").hidden=false;
+  store.set("ath_state",JSON.stringify({proc:$("#proc").value,bleed:$("#bleed").value}));
+}
+function summary(){
+  const c=ctx();const subs=[];chosen.forEach(d=>d.subs.forEach(s=>{if(!subs.includes(s))subs.push(s)}));
+  let t="Επέμβαση: "+(c.proc?c.proc[1]+" ("+c.proc[2]+")":"-")+" · αιμορραγικός κίνδυνος: "+RISKN[c.bleed]+(c.date?" · ημερομηνία: "+dstr(c.date,0):"")+"\n";
+  if(c.tr)t+="Θρομβωτικός κίνδυνος: "+({high:"υψηλός",mid:"μέτριος",low:"χαμηλός"})[c.tr]+"\n";
+  if(c.crcl!==null)t+="CrCl: "+c.crcl+" mL/min\n";
+  subs.forEach(sk=>{const r=compute(sk,c),b=chosen.find(d=>d.subs.includes(sk));
+    t+="\n"+(b&&!b.generic?b.label+" ("+SUB[sk].n+")":SUB[sk].n)+"\n- Πριν: "+r.stop.txt+(r.stop.last!==undefined&&!r.stop.cont&&c.date?" (τελευταία δόση "+dstr(c.date,r.stop.last)+")":"")+"\n- Bridging: "+r.bridge.txt+"\n- Μετά: "+r.restart.txt+"\n";
+    r.warn.forEach(w=>t+="- Προσοχή: "+w.t+"\n")});
+  return t+"\nΠηγές: EAU Thromboprophylaxis 2022, ACCP 2022. Βοήθημα, δεν αντικαθιστά την κλινική κρίση.";
+}
+
+/* ---------- EVENTS ---------- */
+function tab(name){["calc","fig","info"].forEach(n=>{$("#p-"+n).hidden=n!==name;$("#t-"+n).setAttribute("aria-selected",n===name)});window.scrollTo(0,0)}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+$("#proc").addEventListener("change",()=>{const p=PROC_INDEX[$("#proc").value];if(p)$("#bleed").value=p[3];render()});
+["#bleed","#date","#crcl","#proto"].forEach(s=>$(s).addEventListener("input",()=>render()));
+$("#bleed").addEventListener("change",()=>render());
+$("#proto").addEventListener("change",()=>render());
+$("#q").addEventListener("input",renderSugg);
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){const l=search($("#q").value);if(l.length){e.preventDefault();addDrug(l[0])}}});
+document.addEventListener("change",e=>{if(e.target.closest("#thrombChecks,#chads,#qAP"))render()});
+$("#copy").addEventListener("click",()=>{const t=summary();const btn=$("#copy");
+  const done=()=>{btn.textContent="Αντιγράφηκε";setTimeout(()=>btn.textContent="Αντιγραφή σύνοψης",1600)};
+  try{navigator.clipboard.writeText(t).then(done,()=>fallback(t))}catch(e){fallback(t)}});
+function fallback(t){const ta=document.createElement("textarea");ta.value=t;ta.style.width="100%";ta.rows=10;$("#results").appendChild(ta);ta.select()}
+$("#reset").addEventListener("click",()=>{chosen=[];$("#crcl").value="";document.querySelectorAll("#p-calc input[type=checkbox],#p-calc input[type=radio]").forEach(i=>i.checked=false);render();window.scrollTo(0,0)});
+$("#discOk").addEventListener("click",()=>{$("#disc").hidden=true;store.set("ath_disc","1")});
+$("#showDisc").addEventListener("click",()=>{$("#disc").hidden=false});
+
+/* ---------- INIT ---------- */
+buildProc();buildThromb();buildTables();
+if(store.get("ath_disc")!=="1")$("#disc").hidden=false;
+// realistic opening state (example): URS + Eliquis
+$("#proc").value="pcnl";$("#bleed").value="high";
+chosen=[{label:"Eliquis",subs:["apixaban"],example:true}];
+render(true);
+})();
+</script>
+
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+</script>
+</body>
+</html>
