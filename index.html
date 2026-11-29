@@ -64,6 +64,7 @@ select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);ou
 .sugg small{color:var(--muted)}
 .drugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .drugs .d{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:5px 6px 5px 12px;font-size:.9rem}
+.drugs .d .subst{color:var(--muted);font-size:.85em}
 .drugs .d button{border:0;background:var(--surface);color:var(--muted);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1}
 .hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
 .verify{color:var(--warn);font-weight:600}
@@ -127,7 +128,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
       <li>Ο θρομβωτικός κίνδυνος πρέπει να επιβεβαιώνεται με τον θεράποντα.</li>
       <li>Η κατάταξη των επεμβάσεων σε αιμορραγικό κίνδυνο είναι εν μέρει εκτίμηση (σημειώνεται σε κάθε επέμβαση).</li>
       <li>Η αντιστοίχιση εμπορικών ονομάτων σε ουσίες πρέπει να ελέγχεται. Όσα δεν είναι βέβαια σημειώνονται με «επιβεβαίωσε».</li>
-      <li>Έκδοση 0.3 (δοκιμαστική), 29/11/2026.</li>
+      <li>Έκδοση 0.4 (δοκιμαστική), 29/11/2026.</li>
     </ul>
     <button class="btn" id="discOk" type="button">Κατάλαβα, συνέχεια</button>
   </div>
@@ -589,7 +590,7 @@ function render(fromInit){
   if(!fromInit)isExample=false;
   const c=ctx();
   // drug chips
-  $("#drugs").innerHTML=chosen.map((d,i)=>'<span class="d">'+esc(d.label)+'<button type="button" aria-label="Αφαίρεση '+esc(d.label)+'" data-rm="'+i+'">×</button></span>').join("");
+  $("#drugs").innerHTML=chosen.map((d,i)=>'<span class="d"><span><b>'+esc(d.label)+'</b>'+(d.generic?'':' <small class="subst">('+d.subs.map(x=>SUB[x].n.toLowerCase()).join(' + ')+')</small>')+'</span><button type="button" aria-label="Αφαίρεση '+esc(d.label)+'" data-rm="'+i+'">×</button></span>').join("");
   $("#drugs").querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{chosen.splice(+b.dataset.rm,1);render()}));
   const subs=[];chosen.forEach(d=>d.subs.forEach(s=>{if(!subs.includes(s))subs.push(s)}));
   const cls=subs.map(s=>SUB[s].cls);
